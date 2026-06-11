@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STOP! 衝動買い — 疑似ショッピング体験</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --rpg-bg:#0b0b1e; --rpg-ink:#f2f2ff; --rpg-frame:#f2f2ff; --rpg-accent:#ffd43b;
+  --ec-bg:#f5f4f0; --ec-card:#ffffff; --ec-red:#e6332a; --ec-deep:#1c1c1c; --ec-yellow:#ffd000;
+  --stop-red:#e6332a;
+  --font-rpg:'DotGothic16',monospace; --font-ec:'Zen Kaku Gothic New','Hiragino Kaku Gothic ProN',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:var(--font-ec);background:var(--rpg-bg);color:var(--rpg-ink);min-height:100vh;overflow-x:hidden}
+button{font-family:inherit;cursor:pointer;border:none}
+.scene{display:none;min-height:100vh}
+.scene.active{display:block}
+
+/* ============ INTRO ============ */
+#scene-intro{display:none;align-items:center;justify-content:center;text-align:center;padding:24px;background:radial-gradient(ellipse at 50% 40%,#1a1a3e 0%,#0b0b1e 70%)}
+#scene-intro.active{display:flex}
+.intro-inner{max-width:680px}
+.intro-label{font-family:var(--font-rpg);font-size:13px;letter-spacing:.4em;color:var(--rpg-accent);margin-bottom:36px;opacity:0;animation:fadeUp 1s .3s forwards}
+.intro-quote{font-family:var(--font-rpg);font-size:clamp(20px,4.5vw,32px);line-height:2.2}
+.intro-quote .ql{display:block;opacity:0;animation:fadeUp 1.2s forwards}
+.intro-quote .ql:nth-child(1){animation-delay:.8s}
+.intro-quote .ql:nth-child(2){animation-delay:2.2s}
+.intro-quote .ql:nth-child(3){animation-delay:3.8s;color:var(--rpg-accent);margin-top:1em}
+.intro-attrib{margin-top:40px;font-size:13px;color:#8888aa;letter-spacing:.2em;opacity:0;animation:fadeUp 1s 5s forwards}
+.btn-next{margin-top:56px;font-family:var(--font-rpg);font-size:18px;background:transparent;color:var(--rpg-ink);border:2px solid var(--rpg-ink);padding:14px 56px;letter-spacing:.3em;opacity:0;animation:fadeUp 1s 5.6s forwards;transition:.2s}
+.btn-next:hover{background:var(--rpg-ink);color:var(--rpg-bg)}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+
+/* ============ RPG DIALOG ============ */
+#scene-navi{display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:radial-gradient(ellipse at 50% 30%,#1a1a3e 0%,#0b0b1e 70%);position:relative}
+#scene-navi.active{display:flex}
+.btn-skip{position:absolute;top:20px;right:20px;font-family:var(--font-rpg);font-size:13px;background:transparent;color:#8888aa;border:1px solid #44446a;padding:8px 20px;letter-spacing:.2em;transition:.2s}
+.btn-skip:hover{color:var(--rpg-ink);border-color:var(--rpg-ink)}
+.navi-sprite{font-size:96px;line-height:1;margin-bottom:28px;animation:bob 2.4s ease-in-out infinite;filter:drop-shadow(0 0 24px rgba(255,212,59,.35))}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+.dialog-box{width:min(640px,92vw);border:3px solid var(--rpg-frame);background:rgba(11,11,30,.92);padding:24px 28px 40px;position:relative;box-shadow:0 0 0 3px var(--rpg-bg),0 0 0 5px var(--rpg-frame)}
+.dialog-name{font-family:var(--font-rpg);font-size:13px;color:var(--rpg-accent);letter-spacing:.25em;margin-bottom:12px}
+.dialog-text{font-family:var(--font-rpg);font-size:clamp(16px,3.4vw,20px);line-height:1.9;min-height:3.8em;white-space:pre-wrap}
+.dialog-cursor{position:absolute;right:20px;bottom:14px;font-family:var(--font-rpg);color:var(--rpg-accent);animation:blink 1s steps(1) infinite;font-size:18px}
+@keyframes blink{50%{opacity:0}}
+.dialog-tap{margin-top:14px;font-size:11px;color:#66668c;letter-spacing:.2em;font-family:var(--font-rpg)}
+
+/* ============ EC ============ */
+#scene-shop{background:var(--ec-bg);color:var(--ec-deep)}
+.ec-header{background:var(--ec-red);color:#fff;padding:14px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;position:sticky;top:0;z-index:10}
+.ec-logo{font-weight:900;font-size:20px;letter-spacing:.02em;display:flex;align-items:center;gap:8px}
+.ec-logo small{font-size:10px;font-weight:500;background:var(--ec-yellow);color:var(--ec-deep);padding:2px 7px;border-radius:3px;letter-spacing:.1em}
+.ec-search{flex:1;display:flex;min-width:200px;max-width:520px}
+.ec-search input{flex:1;padding:10px 14px;border:none;border-radius:6px 0 0 6px;font-size:14px;font-family:var(--font-ec)}
+.ec-search input:focus{outline:3px solid var(--ec-yellow)}
+.ec-search button{background:var(--ec-deep);color:#fff;padding:0 18px;border-radius:0 6px 6px 0;font-weight:700;font-size:14px}
+.ec-saved{margin-left:auto;font-size:12px;font-weight:700;background:rgba(0,0,0,.25);padding:7px 12px;border-radius:99px;white-space:nowrap}
+.ec-banner{background:var(--ec-deep);color:#fff;overflow:hidden;white-space:nowrap;font-size:13px;font-weight:700;padding:7px 0}
+.ec-banner span{display:inline-block;padding-left:100%;animation:marquee 18s linear infinite}
+@keyframes marquee{to{transform:translateX(-100%)}}
+.ec-banner b{color:var(--ec-yellow)}
+.ec-main{max-width:980px;margin:0 auto;padding:24px 20px 80px}
+.ec-crumb{font-size:13px;color:#777;margin-bottom:6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.ec-crumb button{background:none;color:var(--ec-red);font-weight:700;font-size:13px;text-decoration:underline}
+.ec-h2{font-size:22px;font-weight:900;margin:10px 0 18px;display:flex;align-items:center;gap:10px}
+.ec-h2 .flame{font-size:24px}
+.card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.cat-card{background:var(--ec-card);border-radius:12px;padding:22px 12px 18px;text-align:center;border:2px solid transparent;transition:.15s;box-shadow:0 1px 4px rgba(0,0,0,.07)}
+.cat-card:hover{border-color:var(--ec-red);transform:translateY(-3px);box-shadow:0 8px 18px rgba(0,0,0,.12)}
+.cat-card .ci{font-size:42px;display:block;margin-bottom:10px}
+.cat-card .cn{font-weight:700;font-size:14px}
+.cat-card .cc{font-size:11px;color:#999;margin-top:4px}
+.prod-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
+.prod-card{background:var(--ec-card);border-radius:12px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.07);display:flex;flex-direction:column;transition:.15s;position:relative}
+.prod-card:hover{transform:translateY(-3px);box-shadow:0 8px 18px rgba(0,0,0,.12)}
+.prod-img{background:linear-gradient(135deg,#fdfdfb,#efeee8);font-size:64px;display:flex;align-items:center;justify-content:center;height:130px;overflow:hidden}
+.prod-img img{width:100%;height:100%;object-fit:cover}
+.ec-loading{text-align:center;color:#999;font-size:14px;padding:50px 0}
+.prod-badge{position:absolute;top:8px;left:8px;background:var(--ec-red);color:#fff;font-size:11px;font-weight:900;padding:3px 8px;border-radius:4px}
+.prod-badge.b2{background:var(--ec-deep);top:34px}
+.prod-body{padding:12px;display:flex;flex-direction:column;gap:6px;flex:1}
+.prod-name{font-size:13px;font-weight:700;line-height:1.4;min-height:2.8em}
+.prod-rate{font-size:11px;color:#e08a00}
+.prod-rate small{color:#999}
+.prod-price{margin-top:auto}
+.prod-price .old{font-size:11px;color:#999;text-decoration:line-through}
+.prod-price .off{font-size:11px;color:#fff;background:var(--ec-red);border-radius:3px;padding:1px 5px;font-weight:900;margin-left:5px}
+.prod-price .now{display:block;font-size:19px;font-weight:900;color:var(--ec-red)}
+.prod-price .now small{font-size:11px}
+.prod-stock{font-size:10px;color:var(--ec-red);font-weight:700}
+.btn-buy{background:var(--ec-yellow);color:var(--ec-deep);font-weight:900;font-size:14px;padding:10px;border-radius:8px;margin:0 12px 12px;transition:.15s}
+.btn-buy:hover{background:var(--ec-red);color:#fff;transform:scale(1.03)}
+.ec-note{font-size:11px;color:#aaa;text-align:center;margin-top:40px}
+
+/* ============ OVERLAY (RPG intervention) ============ */
+#overlay{position:fixed;inset:0;background:rgba(5,5,18,.96);z-index:100;display:none;align-items:center;justify-content:center;flex-direction:column;padding:24px;text-align:center}
+#overlay.active{display:flex}
+#overlay .navi-sprite{font-size:80px}
+.ov-stage{width:min(640px,92vw)}
+
+/* kusoge */
+#game-area{display:none;margin-top:24px;border:3px solid var(--rpg-frame);height:300px;position:relative;background:repeating-linear-gradient(0deg,#101028 0 4px,#0b0b1e 4px 8px);box-shadow:0 0 0 3px var(--rpg-bg),0 0 0 5px var(--rpg-frame)}
+#game-area.active{display:block}
+.game-hud{position:absolute;top:10px;left:0;right:0;font-family:var(--font-rpg);font-size:14px;color:var(--rpg-accent);letter-spacing:.15em;z-index:2}
+#game-timer{font-size:30px;display:block;margin-top:4px;color:var(--rpg-ink)}
+#clear-btn{position:absolute;font-family:var(--font-rpg);background:var(--rpg-accent);color:#1c1c1c;font-size:14px;font-weight:700;padding:10px 18px;border:2px solid #fff;letter-spacing:.1em;transition:left .12s,top .12s;z-index:3}
+.game-result{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;background:rgba(11,11,30,.92);font-family:var(--font-rpg);z-index:4;padding:20px}
+.game-result.active{display:flex}
+.game-result .big{font-size:44px;letter-spacing:.2em;color:var(--ec-red);text-shadow:0 0 18px rgba(230,51,42,.6);animation:shake .4s}
+.game-result .big.win{color:var(--rpg-accent)}
+.game-result .why{margin-top:16px;font-size:14px;line-height:1.9;color:var(--rpg-ink)}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+
+/* dame-dashi card */
+.trash-card{display:none;margin-top:24px;border:3px solid var(--ec-red);background:#1a0808;padding:28px 24px;font-family:var(--font-rpg)}
+.trash-card.active{display:block;animation:slam .35s}
+@keyframes slam{from{transform:scale(1.6);opacity:0}to{transform:scale(1);opacity:1}}
+.trash-no{font-size:12px;color:var(--ec-red);letter-spacing:.3em;margin-bottom:14px}
+.trash-title{font-size:clamp(20px,4.5vw,28px);color:#fff;line-height:1.6}
+.trash-sub{margin-top:14px;font-size:13px;color:#cc9999;line-height:1.9}
+.ov-continue{margin-top:26px;font-family:var(--font-rpg);font-size:15px;background:transparent;color:var(--rpg-ink);border:2px solid var(--rpg-ink);padding:12px 40px;letter-spacing:.25em;transition:.2s}
+.ov-continue:hover{background:var(--rpg-ink);color:var(--rpg-bg)}
+
+/* ============ ENDING ============ */
+#scene-end{display:none;align-items:center;justify-content:center;text-align:center;background:var(--ec-bg);color:var(--ec-deep);padding:24px;position:relative;overflow:hidden}
+#scene-end.active{display:flex}
+.end-inner{max-width:760px;position:relative;z-index:2}
+.end-stop{font-weight:900;font-size:clamp(56px,14vw,150px);line-height:.95;letter-spacing:-.02em;color:var(--stop-red);animation:stamp .5s cubic-bezier(.2,1.4,.4,1)}
+.end-stop span{display:block;color:var(--ec-deep);font-size:clamp(34px,8vw,84px);letter-spacing:.08em;margin-top:6px}
+@keyframes stamp{from{transform:scale(2.2) rotate(-6deg);opacity:0}to{transform:scale(1) rotate(0);opacity:1}}
+.end-tag{margin-top:26px;font-size:clamp(15px,3vw,20px);font-weight:700;line-height:2}
+.end-stats{margin-top:30px;display:inline-block;border:3px solid var(--ec-deep);padding:18px 34px}
+.end-stats .lab{font-size:12px;font-weight:700;letter-spacing:.2em}
+.end-stats .yen{font-size:clamp(30px,6vw,48px);font-weight:900;color:var(--stop-red)}
+.end-msg{margin-top:24px;font-size:13px;color:#777;line-height:1.9}
+.end-actions{margin-top:36px;display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+.end-actions .primary{background:var(--ec-deep);color:#fff;font-weight:900;padding:14px 32px;border-radius:99px;font-size:15px;transition:.2s}
+.end-actions .primary:hover{background:var(--stop-red)}
+.end-actions .ghost{background:transparent;color:var(--ec-deep);font-weight:700;padding:14px 24px;border-radius:99px;font-size:14px;border:2px solid var(--ec-deep)}
+.end-bg{position:absolute;inset:0;z-index:1;opacity:.05;font-weight:900;font-size:120px;line-height:1.1;word-break:break-all;color:var(--ec-deep);user-select:none}
+.btn-sound{position:fixed;right:16px;bottom:16px;z-index:200;width:48px;height:48px;border-radius:50%;background:rgba(20,20,40,.85);color:#fff;font-size:20px;border:2px solid rgba(255,255,255,.5);box-shadow:0 4px 12px rgba(0,0,0,.3);transition:.2s}
+.btn-sound:hover{transform:scale(1.1)}
+.btn-sound.off{opacity:.5}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-delay:0s!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ===== INTRO ===== -->
+<section id="scene-intro" class="scene active">
+  <div class="intro-inner">
+    <div class="intro-label">— 衝動買い格言 —</div>
+    <div class="intro-quote">
+      <span class="ql">一度もしたことがない人は、いる。</span>
+      <span class="ql">だが、一度しかしたことがない人は、いない。</span>
+      <span class="ql">それが——衝動買い。</span>
+    </div>
+    <div class="intro-attrib">出典不明(たぶん全人類)</div>
+    <br>
+    <button class="btn-next" onclick="goNavi()">次へ ▶</button>
+  </div>
+</section>
+
+<!-- ===== NAVIGATOR (RPG) ===== -->
+<section id="scene-navi" class="scene">
+  <button class="btn-skip" onclick="goShop()">SKIP ≫</button>
+  <div class="navi-sprite">🦉</div>
+  <div class="dialog-box" id="navi-box" onclick="advanceDialog()">
+    <div class="dialog-name">▼ ナビゲーター・フクロウ翁</div>
+    <div class="dialog-text" id="navi-text"></div>
+    <div class="dialog-cursor" id="navi-cursor" style="display:none">▼</div>
+  </div>
+  <div class="dialog-tap">クリックで進む / SKIPで売り場へ直行</div>
+</section>
+
+<!-- ===== EC ===== -->
+<section id="scene-shop" class="scene">
+  <header class="ec-header">
+    <div class="ec-logo">🛒 ポチリ堂 <small>幻のECサイト</small></div>
+    <div class="ec-search">
+      <input id="search-input" type="text" placeholder="欲しいものを検索(例:スニーカー)" onkeydown="if(event.key==='Enter')doSearch()">
+      <button onclick="doSearch()">検索</button>
+    </div>
+    <div class="ec-saved">守った金額 ¥<span id="saved-yen">0</span></div>
+  </header>
+  <div class="ec-banner"><span>⚡ 本日限り全品最大98%OFF!! <b>※当サイトでは何も買えません</b> ⚡ タイムセール残りずっと <b>※在庫は概念です</b> ⚡ 送料無料 <b>※そもそも届きません</b> ⚡</span></div>
+  <main class="ec-main">
+    <div class="ec-crumb" id="crumb"></div>
+    <h2 class="ec-h2" id="shop-title"><span class="flame">🔥</span>何が欲しいんだ?カテゴリを選べ</h2>
+    <div id="shop-body"></div>
+    <p class="ec-note">※本サイトは衝動買い防止のための疑似体験アプリです。商品・価格・レビューはすべて架空です。</p>
+  </main>
+</section>
+
+<!-- ===== OVERLAY ===== -->
+<div id="overlay">
+  <div class="ov-stage">
+    <div class="navi-sprite">🦉</div>
+    <div class="dialog-box" id="ov-box" onclick="advanceDialog()">
+      <div class="dialog-name">▼ ナビゲーター・フクロウ翁</div>
+      <div class="dialog-text" id="ov-text"></div>
+      <div class="dialog-cursor" id="ov-cursor" style="display:none">▼</div>
+    </div>
+
+    <div id="game-area">
+      <div class="game-hud">CLEARボタンを押せば タダで手に入る<span id="game-timer">5.0</span></div>
+      <button id="clear-btn" onclick="gameWin(event)">CLEAR</button>
+      <div class="game-result" id="game-result">
+        <div class="big" id="gr-big">失 敗</div>
+        <div class="why" id="gr-why"></div>
+      </div>
+    </div>
+
+    <div class="trash-card" id="trash-card">
+      <div class="trash-no" id="trash-no">真実 No.07 / 10</div>
+      <div class="trash-title" id="trash-title"></div>
+      <div class="trash-sub" id="trash-sub"></div>
+    </div>
+
+    <button class="ov-continue" id="ov-continue" style="display:none" onclick="ovContinue()">▶</button>
+  </div>
+</div>
+
+<!-- ===== ENDING ===== -->
+<section id="scene-end" class="scene">
+  <div class="end-bg">STOP衝動買いSTOP衝動買いSTOP衝動買いSTOP衝動買いSTOP衝動買いSTOP衝動買いSTOP衝動買いSTOP衝動買いSTOP衝動買いSTOP衝動買いSTOP衝動買いSTOP衝動買い</div>
+  <div class="end-inner">
+    <div class="end-stop">STOP!<span>衝動買い</span></div>
+    <p class="end-tag">欲しい気持ちは、もう満たされた。<br>買わずに、満たす。それが新しい爆買い。</p>
+    <div class="end-stats">
+      <div class="lab">あなたが守り抜いた金額</div>
+      <div class="yen">¥<span id="end-yen">0</span></div>
+    </div>
+    <p class="end-msg">ポチる寸前のドーパミンは、ポチらなくても出ています。<br>このページを閉じる頃には、たぶんもう欲しくない。</p>
+    <div class="end-actions">
+      <button class="primary" onclick="goShop()">🔥 まだ衝動が残っている</button>
+      <button class="ghost" onclick="restart()">最初から見る</button>
+    </div>
+  </div>
+</section>
+
+<button class="btn-sound" id="btn-sound" onclick="toggleSound(event)" title="サウンドON/OFF">🔊</button>
+
+<script>
+/* ================= AUDIO (Web Audio API / 音源ファイル不要) ================= */
+let actx=null,master=null,muted=false,bgmWanted='intro',bgmTimer=null,bgmStep=0,bgmName=null;
+const NOTE_IDX={C:0,'C#':1,'Db':1,D:2,'D#':3,'Eb':3,E:4,F:5,'F#':6,G:7,'G#':8,'Ab':8,A:9,'A#':10,'Bb':10,B:11};
+function nf(n){const m=/^([A-G][#b]?)(\d)$/.exec(n);return 440*Math.pow(2,(NOTE_IDX[m[1]]-9+(+m[2]-4)*12)/12)}
+const TRACKS={
+ intro:{bpm:72,wave:'sine',vol:.12,bvol:.10,
+  mel:['A4',0,'C5',0,'E5',0,'D5',0,'A4',0,'C5',0,'B4',0,0,0],
+  bass:['A2',0,0,0,'F2',0,0,0,'A2',0,0,0,'E2',0,0,0]},
+ rpg:{bpm:112,wave:'square',vol:.06,bvol:.08,
+  mel:['A3','C4','E4','C4','A3','C4','F4','E4','A3','C4','E4','G4','F4','E4','D4','B3'],
+  bass:['A2',0,'A2',0,'F2',0,'F2',0,'A2',0,'A2',0,'E2',0,'E2',0]},
+ shop:{bpm:138,wave:'triangle',vol:.13,bvol:.10,
+  mel:['C5','E5','G5','E5','A5','G5','E5','G5','F5','A5','C6','A5','G5','E5','D5','E5'],
+  bass:['C3',0,'G2',0,'A2',0,'G2',0,'F2',0,'C3',0,'G2',0,'G2',0]},
+ tension:{bpm:84,wave:'sawtooth',vol:.05,bvol:.08,
+  mel:[0,0,'C#4',0,0,0,0,0,0,0,'D4',0,0,0,'C4',0],
+  bass:['A1',0,0,0,'A1',0,'Bb1',0,'A1',0,0,0,'G1',0,0,0]},
+ game:{bpm:188,wave:'square',vol:.09,bvol:.09,
+  mel:['C5','D5','E5','G5','E5','D5','C5','D5','E5','G5','A5','G5','E5','D5','C5','B4'],
+  bass:['C3','C3','G2','G2','A2','A2','G2','G2','F2','F2','C3','C3','G2','G2','G2','G2']},
+ end:{bpm:92,wave:'triangle',vol:.13,bvol:.10,
+  mel:['C4','E4','G4','C5',0,'B4','G4',0,'A4','B4','C5',0,'G4',0,'E4',0],
+  bass:['C3',0,0,0,'G2',0,0,0,'F2',0,0,0,'C3',0,0,0]}
+};
+function audioInit(){
+ if(actx)return;
+ actx=new (window.AudioContext||window.webkitAudioContext)();
+ master=actx.createGain();master.gain.value=.4;master.connect(actx.destination);
+ startSeq(bgmWanted,true);
+}
+document.addEventListener('pointerdown',()=>{audioInit();if(actx&&actx.state==='suspended')actx.resume()},true);
+function tone(f,dur,type='square',vol=.2,delay=0,slideTo){
+ if(!actx||muted||!f)return;
+ const t=actx.currentTime+delay;
+ const o=actx.createOscillator(),g=actx.createGain();
+ o.type=type;o.frequency.setValueAtTime(f,t);
+ if(slideTo)o.frequency.exponentialRampToValueAtTime(slideTo,t+dur);
+ g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+ o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+.05);
+}
+function setBGM(name){bgmWanted=name;if(actx)startSeq(name)}
+function startSeq(name,force){
+ if(bgmName===name&&!force)return;
+ if(bgmTimer)clearInterval(bgmTimer);
+ bgmName=name;bgmStep=0;
+ const tr=TRACKS[name];if(!tr)return;
+ const stepSec=60/tr.bpm/4;
+ bgmTimer=setInterval(()=>{
+  const i=bgmStep%16,m=tr.mel[i],b=tr.bass[i];
+  if(m)tone(nf(m),stepSec*1.1,tr.wave,tr.vol);
+  if(b)tone(nf(b),stepSec*1.9,'triangle',tr.bvol);
+  bgmStep++;
+ },stepSec*1000);
+}
+/* --- SE --- */
+const seBlip =()=>tone(880,.06,'square',.12);
+const seType =()=>tone(740,.03,'square',.05);
+const seSelect=()=>{tone(660,.07,'square',.15);tone(990,.09,'square',.15,.07)};
+const seWhoosh=()=>tone(180,.3,'sawtooth',.12,0,1400);
+const seCash =()=>{tone(1319,.08,'square',.2);tone(1760,.3,'square',.2,.08)};
+const seCoin =()=>{tone(988,.07,'square',.2);tone(1319,.35,'square',.2,.07)};
+const seBuzz =()=>tone(240,.5,'sawtooth',.25,0,90);
+const seThud =()=>{tone(100,.3,'sine',.6,0,38);tone(60,.25,'square',.2)};
+function toggleSound(e){
+ e.stopPropagation();
+ muted=!muted;
+ const b=document.getElementById('btn-sound');
+ b.textContent=muted?'🔇':'🔊';b.classList.toggle('off',muted);
+ if(master)master.gain.value=muted?0:.4;
+}
+
+/* ================= 商品写真(API不要・無料) =================
+   LoremFlickr のフリー写真をキーワード(英語タグ)で取得。
+   画像が取れない場合は絵文字に自動フォールバックします。 */
+const KEYWORD_EN={'スニーカー':'sneakers','古着・ヴィンテージ':'vintage','バッグ':'handbag','腕時計':'wristwatch','サングラス':'sunglasses','ワイヤレスイヤホン':'earphones','スマートウォッチ':'smartwatch','謎のLEDライト':'neon','キーボード':'keyboard','ドローン':'drone','美顔器':'skincare','香水':'perfume','韓国コスメ':'cosmetics','ヘアアイロン':'hairstyle','謎の美容液':'cosmetics','フィギュア':'figurine','トレカ':'cards','レトロゲーム':'arcade','プラモデル':'toy','ガジェットトイ':'toy','間接照明':'lamp','観葉植物':'houseplant','アロマ':'candle','謎の収納グッズ':'boxes','人をダメにする家具':'sofa','お取り寄せスイーツ':'dessert','激辛グルメ':'chili','クラフトコーヒー':'coffee','ご当地ラーメン':'ramen','謎の健康食品':'vitamins','キャンプギア':'camping','ランニングシューズ':'running','筋トレ器具':'gym','釣り具':'fishing','サウナグッズ':'sauna','猫グッズ':'cat','犬グッズ':'dog','謎の自動給餌器':'pet','ペットカメラ':'camera','着せ替え服':'pet'};
+function photoUrl(keyword,i){
+ let tag=KEYWORD_EN[keyword]||(/^[\x20-\x7e]+$/.test(keyword)?keyword:'');
+ if(!tag)return null;
+ return 'https://loremflickr.com/400/300/'+encodeURIComponent(tag)+'?lock='+(Math.floor(Math.random()*900)+i);
+}
+const CATEGORIES=[
+ {icon:'👗',name:'ファッション',subs:['スニーカー','古着・ヴィンテージ','バッグ','腕時計','サングラス']},
+ {icon:'📱',name:'家電・ガジェット',subs:['ワイヤレスイヤホン','スマートウォッチ','謎のLEDライト','キーボード','ドローン']},
+ {icon:'💄',name:'美容・コスメ',subs:['美顔器','香水','韓国コスメ','ヘアアイロン','謎の美容液']},
+ {icon:'🎮',name:'ホビー・ゲーム',subs:['フィギュア','トレカ','レトロゲーム','プラモデル','ガジェットトイ']},
+ {icon:'🛋️',name:'インテリア・雑貨',subs:['間接照明','観葉植物','アロマ','謎の収納グッズ','人をダメにする家具']},
+ {icon:'🍩',name:'食品・スイーツ',subs:['お取り寄せスイーツ','激辛グルメ','クラフトコーヒー','ご当地ラーメン','謎の健康食品']},
+ {icon:'⛺',name:'スポーツ・アウトドア',subs:['キャンプギア','ランニングシューズ','筋トレ器具','釣り具','サウナグッズ']},
+ {icon:'🐈',name:'ペット用品',subs:['猫グッズ','犬グッズ','謎の自動給餌器','ペットカメラ','着せ替え服']}
+];
+const PREFIX=['【2026最新】','【神コスパ】','【限定100個】','プロ仕様','【TV未紹介】','令和最強','【在庫処分】','禁断の','【SNSで話題※当社調べ】','人間をダメにする'];
+const SUFFIX=['Pro MAX','極','-雅- みやび','2.0','DX','プレミアム','(訳あり)','神モデル','Ultra','typeR'];
+const EMOJI_POOL={'スニーカー':['👟','🥾'],'古着・ヴィンテージ':['🧥','👕'],'バッグ':['👜','🎒'],'腕時計':['⌚','🕰️'],'サングラス':['🕶️','😎'],'ワイヤレスイヤホン':['🎧','🎵'],'スマートウォッチ':['⌚','📟'],'謎のLEDライト':['💡','🌈'],'キーボード':['⌨️','🖮'],'ドローン':['🛸','🚁'],'美顔器':['✨','💆'],'香水':['🌸','🧴'],'韓国コスメ':['💄','💋'],'ヘアアイロン':['💇','🔥'],'謎の美容液':['🧪','💧'],'フィギュア':['🤖','🦸'],'トレカ':['🃏','✨'],'レトロゲーム':['🕹️','👾'],'プラモデル':['🚀','🛩️'],'ガジェットトイ':['🎲','🪀'],'間接照明':['🛋️','💡'],'観葉植物':['🪴','🌿'],'アロマ':['🕯️','🌺'],'謎の収納グッズ':['📦','🗄️'],'人をダメにする家具':['🛌','🧸'],'お取り寄せスイーツ':['🍰','🍮'],'激辛グルメ':['🌶️','🔥'],'クラフトコーヒー':['☕','🫘'],'ご当地ラーメン':['🍜','🥢'],'謎の健康食品':['💊','🥦'],'キャンプギア':['⛺','🔦'],'ランニングシューズ':['👟','🏃'],'筋トレ器具':['🏋️','💪'],'釣り具':['🎣','🐟'],'サウナグッズ':['🧖','♨️'],'猫グッズ':['🐈','🐾'],'犬グッズ':['🐕','🦴'],'謎の自動給餌器':['🤖','🍖'],'ペットカメラ':['📷','👀'],'着せ替え服':['🎀','🧶']};
+const GENERIC_EMOJI=['🎁','✨','📦','🌟','💎','🧿','🪄','🔮'];
+const FAIL_REASONS=[
+ 'サーバーの気分により無効。',
+ '利用規約第427条「クリアしても無効」に抵触。',
+ '判定担当が昼休みに入った。',
+ 'クリア音が鳴らなかったためノーカウント。',
+ '運営の犬がリセットボタンを踏んだ。',
+ 'タイムパラドックスが発生した。'
+];
+const TRASH_TRUTHS=[
+ ['それ、開封した瞬間に「ゴミ(仮)」になる。','資産価値は購入ボタンを押した0.3秒後にゼロへ。フリマアプリでの相場、確認した?'],
+ ['3ヶ月後、それは「時代遅れ」と呼ばれる。','次のモデルはもう工場で生産中だ。君が箱を開ける前から旧型なんだ。'],
+ ['地球が静かに泣いている。','製造・梱包・配送・返品。そのワンクリックのCO2、けっこう重い。'],
+ ['似たようなもの、もう持ってるよね?','クローゼットの奥を思い出せ。あの時も「これは違う」と言っていた。'],
+ ['そのレビュー★4.8、半分は桜が満開。','「想像以上でした!」を書いたのは商品を見たこともない誰かだ。'],
+ ['ドーパミンの賞味期限は約10分。','届く頃には脳はもう次の獲物を探している。箱、開けない説まである。'],
+ ['本当の価格は「価格+置き場所」だ。','君の部屋の家賃を平米で割ってみろ。それを置くスペース、月いくらだ?'],
+ ['来月のカード明細が、もう泣いてる。','未来の君が今の君を恨むやつだ。時を超えた加害をやめろ。'],
+ ['「限定」「残り3点」は演出だ。','在庫カウンターは君の心拍数に合わせて減るようにできている。'],
+ ['それを買っても、君は変わらない。','変わるのは部屋の散らかり具合と口座残高だけ。なりたい自分は売っていない。']
+];
+/* ================= STATE ================= */
+let savedYen=0, buyCount=0, currentProduct=null, currentCat=null;
+let typing=null, dialogQueue=[], dialogDone=null, activeTextEl=null, activeCursorEl=null;
+
+/* ================= SCENE ================= */
+function show(id){document.querySelectorAll('.scene').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');window.scrollTo(0,0)}
+function goNavi(){show('scene-navi');runDialog('navi',[
+ 'ホッホッ……来たな、迷える買い物人(かいものびと)よ。',
+ 'ここは幻のECサイト「ポチリ堂」。\n何を買っても、1円も減らぬ場所じゃ。',
+ 'さあ答えよ。\n——何が欲しいんだ?',
+],()=>goShop())}
+function goShop(){stopTyping();closeOverlay();show('scene-shop');renderCategories()}
+function restart(){savedYen=0;buyCount=0;updateSaved();show('scene-intro')}
+function updateSaved(){document.getElementById('saved-yen').textContent=savedYen.toLocaleString()}
+
+/* ================= DIALOG ENGINE ================= */
+function runDialog(where,lines,onDone){
+ activeTextEl=document.getElementById(where+'-text');
+ activeCursorEl=document.getElementById(where+'-cursor');
+ dialogQueue=[...lines];dialogDone=onDone;nextLine();
+}
+function nextLine(){
+ if(!dialogQueue.length){const d=dialogDone;dialogDone=null;if(d)d();return}
+ const line=dialogQueue.shift();typeText(line);
+}
+function typeText(text){
+ stopTyping();activeCursorEl.style.display='none';activeTextEl.textContent='';let i=0;
+ typing=setInterval(()=>{activeTextEl.textContent=text.slice(0,++i);
+  if(i>=text.length){stopTyping();activeTextEl.dataset.full='';activeCursorEl.style.display='block'}},38);
+ activeTextEl.dataset.fulltext=text;
+}
+function stopTyping(){if(typing){clearInterval(typing);typing=null}}
+function advanceDialog(){
+ if(!activeTextEl)return;
+ const full=activeTextEl.dataset.fulltext||'';
+ if(typing){stopTyping();activeTextEl.textContent=full;activeCursorEl.style.display='block';return}
+ nextLine();
+}
+
+/* ================= EC RENDER ================= */
+function setCrumb(items){const c=document.getElementById('crumb');c.innerHTML='';items.forEach((it,idx)=>{
+ if(idx)c.insertAdjacentHTML('beforeend','<span>›</span>');
+ if(it.fn){const b=document.createElement('button');b.textContent=it.label;b.onclick=it.fn;c.appendChild(b)}
+ else c.insertAdjacentHTML('beforeend','<span>'+it.label+'</span>')})}
+function renderCategories(){
+ setCrumb([{label:'ホーム'}]);
+ document.getElementById('shop-title').innerHTML='<span class="flame">🔥</span>何が欲しいんだ?カテゴリを選べ';
+ const body=document.getElementById('shop-body');body.innerHTML='<div class="card-grid"></div>';
+ const g=body.firstChild;
+ CATEGORIES.forEach((cat,i)=>{const d=document.createElement('button');d.className='cat-card';
+  d.innerHTML=`<span class="ci">${cat.icon}</span><span class="cn">${cat.name}</span><div class="cc">${(1000+Math.floor(Math.random()*90000)).toLocaleString()}件の幻の商品</div>`;
+  d.onclick=()=>renderSubs(i);g.appendChild(d)})}
+function renderSubs(ci){
+ currentCat=CATEGORIES[ci];
+ setCrumb([{label:'ホーム',fn:renderCategories},{label:currentCat.name}]);
+ document.getElementById('shop-title').innerHTML=`<span class="flame">${currentCat.icon}</span>${currentCat.name} のジャンルを選べ`;
+ const body=document.getElementById('shop-body');body.innerHTML='<div class="card-grid"></div>';
+ const g=body.firstChild;
+ currentCat.subs.forEach(s=>{const d=document.createElement('button');d.className='cat-card';
+  d.innerHTML=`<span class="ci">${(EMOJI_POOL[s]||GENERIC_EMOJI)[0]}</span><span class="cn">${s}</span><div class="cc">本日のおすすめ多数</div>`;
+  d.onclick=()=>renderProducts(s,ci);g.appendChild(d)})}
+function makeProduct(keyword,i){
+ const pool=EMOJI_POOL[keyword]||GENERIC_EMOJI;
+ const price=(Math.floor(Math.random()*480)+15)*100-20;
+ const off=70+Math.floor(Math.random()*29);
+ const old=Math.round(price/(1-off/100));
+ return{emoji:pool[Math.floor(Math.random()*pool.length)],
+  img:photoUrl(keyword,i),
+  name:PREFIX[Math.floor(Math.random()*PREFIX.length)]+keyword+' '+SUFFIX[Math.floor(Math.random()*SUFFIX.length)],
+  price,old,off,rate:(4.2+Math.random()*0.8).toFixed(1),
+  reviews:Math.floor(Math.random()*9000)+120,stock:Math.floor(Math.random()*5)+1}}
+function renderProducts(keyword,ci,fromSearch){
+ const crumb=[{label:'ホーム',fn:renderCategories}];
+ if(!fromSearch&&currentCat)crumb.push({label:currentCat.name,fn:()=>renderSubs(ci)});
+ crumb.push({label:keyword});setCrumb(crumb);
+ document.getElementById('shop-title').innerHTML=`<span class="flame">🔥</span>「${keyword}」のおすすめ <small style="font-size:12px;color:#999;font-weight:500">※全部架空</small>`;
+ const body=document.getElementById('shop-body');body.innerHTML='<div class="prod-grid"></div>';
+ const g=body.firstChild;
+ for(let i=0;i<8;i++){
+  const p=makeProduct(keyword,i);
+  const d=document.createElement('div');d.className='prod-card';
+  const imgHtml=p.img
+    ?`<img src="${p.img}" loading="lazy" alt="" onerror="this.parentNode.textContent='${p.emoji}'">`
+    :p.emoji;
+  d.innerHTML=`<span class="prod-badge">${p.off}%OFF</span>${i%3===0?'<span class="prod-badge b2">急上昇</span>':''}
+   <div class="prod-img">${imgHtml}</div>
+   <div class="prod-body">
+    <div class="prod-name">${p.name}</div>
+    <div class="prod-rate">★${p.rate} <small>(${p.reviews.toLocaleString()}件)</small></div>
+    <div class="prod-price"><span class="old">¥${p.old.toLocaleString()}</span><span class="off">-${p.off}%</span><span class="now">¥${p.price.toLocaleString()}<small>(税込)</small></span></div>
+    <div class="prod-stock">⚠ 残り${p.stock}点 — 概念上の在庫です</div>
+   </div>
+   <button class="btn-buy">🛒 買う</button>`;
+  d.querySelector('.btn-buy').onclick=()=>tryBuy(p);
+  g.appendChild(d)}}
+function doSearch(){const v=document.getElementById('search-input').value.trim();if(!v)return;renderProducts(v,null,true)}
+
+/* ================= BUY → INTERVENTION ================= */
+function tryBuy(p){
+ currentProduct=p;savedYen+=p.price;updateSaved();buyCount++;
+ openOverlay();
+ if(buyCount%2===1)startGamePattern();else startTrashPattern();
+}
+function openOverlay(){document.getElementById('overlay').classList.add('active');resetOverlay()}
+function closeOverlay(){document.getElementById('overlay').classList.remove('active')}
+function resetOverlay(){
+ document.getElementById('game-area').classList.remove('active');
+ document.getElementById('game-result').classList.remove('active');
+ document.getElementById('trash-card').classList.remove('active');
+ document.getElementById('ov-continue').style.display='none';
+ document.getElementById('clear-btn').style.display='block';
+}
+
+/* ---- Pattern A: kusoge ---- */
+let gameTimer=null,gameMove=null;
+function startGamePattern(){
+ runDialog('ov',[
+  `待てい!「${currentProduct.name}」じゃと?\n¥${currentProduct.price.toLocaleString()}……正気か?`,
+  'よかろう。タダで手に入れる方法を教えてやる。',
+  'その方法とは——\nゲームをクリアすればいいんだ。',
+  '制限時間は5秒。CLEARボタンを押せ。\n簡単じゃろ?(ホッホッホ……)'
+ ],startGame)}
+function startGame(){
+ const area=document.getElementById('game-area');area.classList.add('active');
+ const btn=document.getElementById('clear-btn');
+ let t=5.0;const timerEl=document.getElementById('game-timer');timerEl.textContent='5.0';
+ moveBtn();gameMove=setInterval(moveBtn,420);
+ gameTimer=setInterval(()=>{t-=0.1;timerEl.textContent=Math.max(t,0).toFixed(1);
+  if(t<=0)gameFail()},100);
+ function moveBtn(){const r=area.getBoundingClientRect();
+  btn.style.left=Math.random()*(r.width-110)+'px';
+  btn.style.top=(50+Math.random()*(r.height-110))+'px';
+  const s=Math.max(.45,1-(5-t)*.12);btn.style.transform=`scale(${s})`}}
+function stopGame(){clearInterval(gameTimer);clearInterval(gameMove);gameTimer=gameMove=null}
+function gameFail(){stopGame();
+ document.getElementById('clear-btn').style.display='none';
+ const res=document.getElementById('game-result');res.classList.add('active');
+ document.getElementById('gr-big').className='big';document.getElementById('gr-big').textContent='失 敗';
+ document.getElementById('gr-why').textContent='時間切れじゃ。タダの道は閉ざされた。';
+ afterGame()}
+function gameWin(e){e.stopPropagation();stopGame();
+ document.getElementById('clear-btn').style.display='none';
+ const res=document.getElementById('game-result');res.classList.add('active');
+ const big=document.getElementById('gr-big');big.className='big win';big.textContent='成 功 !?';
+ document.getElementById('gr-why').textContent='……';
+ setTimeout(()=>{big.className='big';big.textContent='失 敗';
+  document.getElementById('gr-why').textContent='判定の結果:'+FAIL_REASONS[Math.floor(Math.random()*FAIL_REASONS.length)]+'\nよって失敗。'},1400);
+ afterGame(1800)}
+function afterGame(delay=900){setTimeout(()=>{
+ runDialog('ov',[
+  '残念じゃったな。だが気づいたか?',
+  'タダで買える方法など、最初からないのじゃ。',
+  '欲しい気持ちはもう十分に味わった。\nつまり——満足しなさい。'
+ ],showContinue)},delay)}
+
+/* ---- Pattern B: trash truths ---- */
+function startTrashPattern(){
+ runDialog('ov',[
+  `ほう、「${currentProduct.name}」を買うと?\n¥${currentProduct.price.toLocaleString()}を払うと?`,
+  'その前に、知っておくべき真実がある。',
+  '買った瞬間、それは——ゴミになる。'
+ ],()=>{
+  const i=Math.floor(Math.random()*TRASH_TRUTHS.length);
+  document.getElementById('trash-no')['textContent']='衝動買いの真実 No.'+String(i+1).padStart(2,'0')+' / 10';
+  document.getElementById('trash-title').textContent=TRASH_TRUTHS[i][0];
+  document.getElementById('trash-sub').textContent=TRASH_TRUTHS[i][1];
+  document.getElementById('trash-card').classList.add('active');
+  setTimeout(()=>runDialog('ov',['……以上じゃ。\nそれでも欲しいか?いや、もう要らんじゃろ。'],showContinue),600)})}
+
+function showContinue(){document.getElementById('ov-continue').style.display='inline-block'}
+function ovContinue(){closeOverlay();show('scene-end');document.getElementById('end-yen').textContent=savedYen.toLocaleString()}
+</script>
+</body>
+</html>
